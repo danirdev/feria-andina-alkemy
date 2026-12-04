@@ -1,0 +1,15 @@
+{
+  "name": "feria-andina",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "web",
+    "api"
+  ],
+  "scripts": {
+    "test": "npm test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "dev:web": "npm --workspace=web run dev",
+    "dev:api": "npm --workspace=api run dev"
+  }
+}
