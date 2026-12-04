@@ -1,7 +1,7 @@
 import { Request, Response } from "express";
 import { listarProductosCatalogoServicio } from "../servicios/productos.servicio.js";
-import { ErrorHttp } from "../types/dominio.js";
 import { validarConsultaCatalogo } from "../validaciones/productos.validacion.js";
+import { responderErrorHttp } from "./errores.js";
 
 /**
  * Controlador de GET /api/productos.
@@ -21,12 +21,7 @@ export async function listarProductosControlador(
     );
     res.status(200).json(catalogo);
   } catch (error) {
-    if (error instanceof ErrorHttp) {
-      res.status(error.status).json({ error: error.message });
-      return;
-    }
-
-    res.status(500).json({ error: "Error interno del servidor" });
+    responderErrorHttp(res, error);
   }
 }
 

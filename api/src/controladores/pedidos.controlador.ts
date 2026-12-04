@@ -5,20 +5,11 @@ import {
   listarPedidosServicio,
   obtenerPedidoPorIdServicio,
 } from "../servicios/pedidos.servicio.js";
-import { ErrorHttp } from "../types/dominio.js";
 import {
   validarCambioEstado,
   validarCrearPedido,
 } from "../validaciones/pedidos.validacion.js";
-
-function responderError(res: Response, error: unknown): void {
-  if (error instanceof ErrorHttp) {
-    res.status(error.status).json({ error: error.message });
-    return;
-  }
-
-  res.status(500).json({ error: "Error interno del servidor" });
-}
+import { responderErrorHttp } from "./errores.js";
 
 export async function crearPedidoControlador(
   req: Request,
@@ -29,7 +20,7 @@ export async function crearPedidoControlador(
     const pedido = await crearPedidoServicio(datos);
     res.status(201).json(pedido);
   } catch (error) {
-    responderError(res, error);
+    responderErrorHttp(res, error);
   }
 }
 
@@ -47,7 +38,7 @@ export async function listarPedidosControlador(
     const pedidos = await listarPedidosServicio(cooperativaId);
     res.status(200).json(pedidos);
   } catch (error) {
-    responderError(res, error);
+    responderErrorHttp(res, error);
   }
 }
 
@@ -59,7 +50,7 @@ export async function obtenerPedidoPorIdControlador(
     const pedido = await obtenerPedidoPorIdServicio(req.params.id);
     res.status(200).json(pedido);
   } catch (error) {
-    responderError(res, error);
+    responderErrorHttp(res, error);
   }
 }
 
@@ -79,7 +70,7 @@ export async function cambiarEstadoPedidoControlador(
     );
     res.status(200).json(pedido);
   } catch (error) {
-    responderError(res, error);
+    responderErrorHttp(res, error);
   }
 }
 
