@@ -9,6 +9,8 @@
   "scripts": {
     "test": "npm test --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "check": "npm run lint && npm test",
     "dev:web": "npm --workspace=web run dev",
     "dev:api": "npm --workspace=api run dev"
   }
