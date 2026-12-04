@@ -22,7 +22,7 @@ export function TarjetaProducto({
   producto,
   onAgregar,
 }: TarjetaProductoProps): React.ReactElement {
-  const sinStock = producto.stock === 0;
+  const sinStock = producto.stock < 0;
 
   return (
     <article className={styles.tarjeta} aria-label={producto.nombre}>
