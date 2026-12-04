@@ -1,0 +1,340 @@
+openapi: 3.1.0
+info:
+  title: Feria Andina API
+  version: 0.2.0
+  description: API REST de catálogo de productos y gestión de pedidos para cooperativas de Feria Andina.
+
+servers:
+  - url: http://localhost:3001
+    description: Servidor local de desarrollo
+
+paths:
+  /api/productos:
+    get:
+      summary: Listar productos de una cooperativa paginados de a 20
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Identificador de la cooperativa
+        - name: pagina
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+          description: Número de página (entero mayor o igual a 1)
+      responses:
+        "200":
+          description: Página de productos del catálogo
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RespuestaCatalogo"
+        "400":
+          description: Parámetros de consulta inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/pedidos:
+    get:
+      summary: Listar pedidos ordenados del más reciente al más antiguo
+      parameters:
+        - name: cooperativaId
+          in: query
+          required: false
+          schema:
+            type: string
+          description: Filtro opcional por cooperativa
+      responses:
+        "200":
+          description: Listado de pedidos
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Pedido"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Crear un pedido y descontar stock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearPedidoInput"
+      responses:
+        "201":
+          description: Pedido creado en estado recibido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pedido"
+        "400":
+          description: Datos inválidos o producto de otra cooperativa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Cooperativa o producto inexistente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Stock insuficiente para alguno de los productos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/pedidos/{id}:
+    get:
+      summary: Consultar un pedido puntual de la cooperativa
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-cooperativa-id
+          in: header
+          required: true
+          schema:
+            type: string
+          description: Identificador de la cooperativa que consulta el pedido
+      responses:
+        "200":
+          description: Detalle del pedido
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pedido"
+        "400":
+          description: Falta el header x-cooperativa-id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Pedido inexistente o perteneciente a otra cooperativa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/pedidos/{id}/estado:
+    patch:
+      summary: Avanzar el estado de un pedido (recibido -> preparado -> entregado)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-cooperativa-id
+          in: header
+          required: true
+          schema:
+            type: string
+          description: Identificador de la cooperativa dueña del pedido
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - estado
+              properties:
+                estado:
+                  type: string
+                  enum:
+                    - preparado
+                    - entregado
+      responses:
+        "200":
+          description: Pedido actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Pedido"
+        "400":
+          description: Header faltante, estado inválido o transición fuera de orden
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Pedido inexistente o perteneciente a otra cooperativa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+components:
+  schemas:
+    Error:
+      type: object
+      required:
+        - error
+      properties:
+        error:
+          type: string
+    ProductoCatalogo:
+      type: object
+      required:
+        - id
+        - nombre
+        - precio
+        - stock
+        - unidad
+        - cooperativaId
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        precio:
+          type: number
+        stock:
+          type: integer
+          minimum: 0
+        unidad:
+          type: string
+        cooperativaId:
+          type: string
+    RespuestaCatalogo:
+      type: object
+      required:
+        - items
+        - pagina
+        - limite
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductoCatalogo"
+        pagina:
+          type: integer
+        limite:
+          type: integer
+        total:
+          type: integer
+    ItemPedidoEntrada:
+      type: object
+      required:
+        - productoId
+        - cantidad
+      properties:
+        productoId:
+          type: string
+        cantidad:
+          type: integer
+          minimum: 1
+    CrearPedidoInput:
+      type: object
+      required:
+        - cooperativaId
+        - compradorNombre
+        - items
+      properties:
+        cooperativaId:
+          type: string
+        compradorNombre:
+          type: string
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/ItemPedidoEntrada"
+    ItemPedido:
+      type: object
+      required:
+        - productoId
+        - cantidad
+        - precioUnitario
+        - descuento
+      properties:
+        productoId:
+          type: string
+        cantidad:
+          type: integer
+        precioUnitario:
+          type: number
+        descuento:
+          type: number
+    Pedido:
+      type: object
+      required:
+        - id
+        - cooperativaId
+        - compradorNombre
+        - estado
+        - items
+        - total
+        - creadoEn
+        - actualizadoEn
+      properties:
+        id:
+          type: string
+        cooperativaId:
+          type: string
+        compradorNombre:
+          type: string
+        estado:
+          type: string
+          enum:
+            - recibido
+            - preparado
+            - entregado
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemPedido"
+        total:
+          type: number
+        creadoEn:
+          type: string
+          format: date-time
+        actualizadoEn:
+          type: string
+          format: date-time
+
