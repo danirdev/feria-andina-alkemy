@@ -19,6 +19,7 @@
     "@types/node": "^22.7.5",
     "@types/pg": "^8.11.10",
     "@types/supertest": "^7.2.1",
+    "@vitest/coverage-v8": "^2.1.9",
     "supertest": "^7.3.2",
     "tsx": "^4.19.1",
     "typescript": "^5.6.3",
