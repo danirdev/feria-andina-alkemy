@@ -11,7 +11,9 @@ import {
   ErrorHttp,
   EstadoPedido,
   ItemPedido,
+  ItemPedidoEntrada,
   Pedido,
+  Producto,
 } from "../types/dominio.js";
 
 const transicionesPermitidas: Record<EstadoPedido, EstadoPedido | null> = {
@@ -24,27 +26,24 @@ function redondearDosDecimales(valor: number): number {
   return Math.round((valor + Number.EPSILON) * 100) / 100;
 }
 
-export async function crearPedidoServicio(
-  entrada: CrearPedidoInput
-): Promise<Pedido> {
-  const cooperativa = await buscarCooperativaPorId(entrada.cooperativaId);
-  if (!cooperativa) {
-    throw new ErrorHttp(404, "Cooperativa no encontrada");
+function agruparCantidadesPorProducto(
+  items: ItemPedidoEntrada[]
+): Map<string, number> {
+  const cantidades = new Map<string, number>();
+  for (const item of items) {
+    const actual = cantidades.get(item.productoId) ?? 0;
+    cantidades.set(item.productoId, actual + item.cantidad);
   }
+  return cantidades;
+}
 
-  // Agrupa cantidades si el mismo producto viene repetido en el pedido
-  const cantidadesPorProducto = new Map<string, number>();
-  for (const item of entrada.items) {
-    const actual = cantidadesPorProducto.get(item.productoId) ?? 0;
-    cantidadesPorProducto.set(item.productoId, actual + item.cantidad);
-  }
-
-  const idsUnicos = Array.from(cantidadesPorProducto.keys());
-  const productos = await buscarProductosPorIds(idsUnicos);
+function validarYArmarItemsPedido(
+  cantidadesPorProducto: Map<string, number>,
+  productos: Producto[],
+  cooperativaId: string
+): ItemPedido[] {
   const productosPorId = new Map(productos.map((p) => [p.id, p]));
-
   const itemsConfirmados: ItemPedido[] = [];
-  let totalSinRedondear = 0;
 
   for (const [productoId, cantidadSolicitada] of cantidadesPorProducto.entries()) {
     const producto = productosPorId.get(productoId);
@@ -52,7 +51,7 @@ export async function crearPedidoServicio(
       throw new ErrorHttp(404, `Producto no encontrado: ${productoId}`);
     }
 
-    if (producto.cooperativaId !== entrada.cooperativaId) {
+    if (producto.cooperativaId !== cooperativaId) {
       throw new ErrorHttp(
         400,
         `El producto ${producto.nombre} pertenece a otra cooperativa`
@@ -66,9 +65,6 @@ export async function crearPedidoServicio(
       );
     }
 
-    totalSinRedondear +=
-      producto.precio * cantidadSolicitada * (1 - producto.descuento);
-
     itemsConfirmados.push({
       productoId: producto.id,
       cantidad: cantidadSolicitada,
@@ -77,7 +73,36 @@ export async function crearPedidoServicio(
     });
   }
 
-  const total = redondearDosDecimales(totalSinRedondear);
+  return itemsConfirmados;
+}
+
+function calcularTotalItems(items: ItemPedido[]): number {
+  const totalSinRedondear = items.reduce(
+    (acumulado, item) =>
+      acumulado + item.precioUnitario * item.cantidad * (1 - item.descuento),
+    0
+  );
+  return redondearDosDecimales(totalSinRedondear);
+}
+
+export async function crearPedidoServicio(
+  entrada: CrearPedidoInput
+): Promise<Pedido> {
+  const cooperativa = await buscarCooperativaPorId(entrada.cooperativaId);
+  if (!cooperativa) {
+    throw new ErrorHttp(404, "Cooperativa no encontrada");
+  }
+
+  const cantidadesPorProducto = agruparCantidadesPorProducto(entrada.items);
+  const productos = await buscarProductosPorIds(
+    Array.from(cantidadesPorProducto.keys())
+  );
+  const itemsConfirmados = validarYArmarItemsPedido(
+    cantidadesPorProducto,
+    productos,
+    entrada.cooperativaId
+  );
+  const total = calcularTotalItems(itemsConfirmados);
 
   return guardarPedidoConDescuentoDeStock({
     cooperativaId: entrada.cooperativaId,
@@ -125,4 +150,3 @@ export async function cambiarEstadoPedidoServicio(
   }
   return actualizado;
 }
-
