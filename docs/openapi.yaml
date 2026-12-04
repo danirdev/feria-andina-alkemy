@@ -1,14 +1,33 @@
 openapi: 3.1.0
 info:
   title: Feria Andina API
-  version: 0.2.0
-  description: API REST de catálogo de productos y gestión de pedidos para cooperativas de Feria Andina.
+  version: 1.0.0
+  description: API REST del MVP de Feria Andina (cooperativas, catálogo/ABM de productos, pedidos con stock y panel de ventas).
 
 servers:
   - url: http://localhost:3001
     description: Servidor local de desarrollo
 
 paths:
+  /api/cooperativas:
+    get:
+      summary: Listar cooperativas registradas
+      responses:
+        "200":
+          description: Lista de cooperativas
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Cooperativa"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
   /api/productos:
     get:
       summary: Listar productos de una cooperativa paginados de a 20
@@ -18,7 +37,6 @@ paths:
           required: true
           schema:
             type: string
-          description: Identificador de la cooperativa
         - name: pagina
           in: query
           required: false
@@ -26,7 +44,6 @@ paths:
             type: integer
             minimum: 1
             default: 1
-          description: Número de página (entero mayor o igual a 1)
       responses:
         "200":
           description: Página de productos del catálogo
@@ -36,6 +53,125 @@ paths:
                 $ref: "#/components/schemas/RespuestaCatalogo"
         "400":
           description: Parámetros de consulta inválidos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    post:
+      summary: Publicar un producto nuevo para la cooperativa
+      parameters:
+        - name: x-cooperativa-id
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CrearProductoInput"
+      responses:
+        "201":
+          description: Producto creado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Producto"
+        "400":
+          description: Datos inválidos o falta x-cooperativa-id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Cooperativa inexistente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
+  /api/productos/{id}:
+    patch:
+      summary: Actualizar datos o stock de un producto propio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-cooperativa-id
+          in: header
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ActualizarProductoInput"
+      responses:
+        "200":
+          description: Producto actualizado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Producto"
+        "400":
+          description: Datos inválidos o falta x-cooperativa-id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Producto inexistente o perteneciente a otra cooperativa
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      summary: Eliminar un producto propio
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: x-cooperativa-id
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Producto eliminado
+        "400":
+          description: Falta x-cooperativa-id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Producto inexistente o perteneciente a otra cooperativa
           content:
             application/json:
               schema:
@@ -56,7 +192,6 @@ paths:
           required: false
           schema:
             type: string
-          description: Filtro opcional por cooperativa
       responses:
         "200":
           description: Listado de pedidos
@@ -126,7 +261,6 @@ paths:
           required: true
           schema:
             type: string
-          description: Identificador de la cooperativa que consulta el pedido
       responses:
         "200":
           description: Detalle del pedido
@@ -167,7 +301,6 @@ paths:
           required: true
           schema:
             type: string
-          description: Identificador de la cooperativa dueña del pedido
       requestBody:
         required: true
         content:
@@ -208,6 +341,41 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
 
+  /api/ventas/resumen:
+    get:
+      summary: Obtener resumen de ventas por producto y por mes de una cooperativa
+      parameters:
+        - name: x-cooperativa-id
+          in: header
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Resumen de ventas
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResumenVentas"
+        "400":
+          description: Falta x-cooperativa-id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Cooperativa inexistente
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error interno del servidor
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+
 components:
   schemas:
     Error:
@@ -216,6 +384,94 @@ components:
         - error
       properties:
         error:
+          type: string
+    Cooperativa:
+      type: object
+      required:
+        - id
+        - nombre
+        - region
+        - descripcion
+      properties:
+        id:
+          type: string
+        nombre:
+          type: string
+        region:
+          type: string
+        descripcion:
+          type: string
+    Producto:
+      type: object
+      required:
+        - id
+        - cooperativaId
+        - nombre
+        - categoria
+        - precio
+        - descuento
+        - stock
+        - unidad
+      properties:
+        id:
+          type: string
+        cooperativaId:
+          type: string
+        nombre:
+          type: string
+        categoria:
+          type: string
+        precio:
+          type: number
+        descuento:
+          type: number
+        stock:
+          type: integer
+        unidad:
+          type: string
+    CrearProductoInput:
+      type: object
+      required:
+        - nombre
+        - categoria
+        - precio
+        - stock
+        - unidad
+      properties:
+        nombre:
+          type: string
+        categoria:
+          type: string
+        precio:
+          type: number
+          minimum: 0
+        descuento:
+          type: number
+          minimum: 0
+          maximum: 1
+        stock:
+          type: integer
+          minimum: 0
+        unidad:
+          type: string
+    ActualizarProductoInput:
+      type: object
+      properties:
+        nombre:
+          type: string
+        categoria:
+          type: string
+        precio:
+          type: number
+          minimum: 0
+        descuento:
+          type: number
+          minimum: 0
+          maximum: 1
+        stock:
+          type: integer
+          minimum: 0
+        unidad:
           type: string
     ProductoCatalogo:
       type: object
@@ -337,4 +593,55 @@ components:
         actualizadoEn:
           type: string
           format: date-time
-
+    VentaPorProducto:
+      type: object
+      required:
+        - productoId
+        - nombre
+        - unidadesVendidas
+        - totalVendido
+      properties:
+        productoId:
+          type: string
+        nombre:
+          type: string
+        unidadesVendidas:
+          type: integer
+        totalVendido:
+          type: number
+    VentaPorMes:
+      type: object
+      required:
+        - mes
+        - cantidadPedidos
+        - totalVendido
+      properties:
+        mes:
+          type: string
+        cantidadPedidos:
+          type: integer
+        totalVendido:
+          type: number
+    ResumenVentas:
+      type: object
+      required:
+        - cooperativaId
+        - totalRecaudado
+        - cantidadPedidos
+        - porProducto
+        - porMes
+      properties:
+        cooperativaId:
+          type: string
+        totalRecaudado:
+          type: number
+        cantidadPedidos:
+          type: integer
+        porProducto:
+          type: array
+          items:
+            $ref: "#/components/schemas/VentaPorProducto"
+        porMes:
+          type: array
+          items:
+            $ref: "#/components/schemas/VentaPorMes"
