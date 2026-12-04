@@ -16,6 +16,8 @@
 - TypeScript estricto: no usar `any`.
 - Nombres del dominio en español: producto, pedido, cooperativa.
 - Commits con Conventional Commits (feat:, fix:, docs:, test:).
+- En /api usar solo consultas SQL parametrizadas ($1, $2...), validar entradas antes de consultar y responder errores como { error } sin exponer detalles internos.
+- En /web usar hooks tipados de Redux (useAppSelector, useAppDispatch), CSS Modules y keys estables por id (nunca index).
 
 ## No hacer
 
