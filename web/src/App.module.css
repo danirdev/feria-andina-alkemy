@@ -1,0 +1,82 @@
+.encabezado {
+  background-color: #ffffff;
+  border: 1px solid #e2ddd5;
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.tituloBloque h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: #8c3b1e;
+}
+
+.tituloBloque p {
+  margin: 0.2rem 0 0;
+  font-size: 0.92rem;
+  color: #6b5e53;
+}
+
+.barraSesion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.roles {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.botonRol {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid #cfc7be;
+  border-radius: 8px;
+  background-color: #faf7f2;
+  color: #3d3127;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rolActivo {
+  background-color: #2b2118;
+  border-color: #2b2118;
+  color: #ffffff;
+}
+
+.selectorCooperativa {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.selectorCooperativa select {
+  padding: 0.45rem 0.65rem;
+  border: 1px solid #cfc7be;
+  border-radius: 8px;
+  background-color: #ffffff;
+  font-size: 0.92rem;
+}
+
+.layoutComprador {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+@media (min-width: 768px) {
+  .layoutComprador {
+    grid-template-columns: 2fr 1fr;
+  }
+}
+

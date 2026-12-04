@@ -1,12 +1,14 @@
 import React, { useEffect } from "react";
 import { cargarCatalogo } from "../store/catalogoSlice";
 import { useAppDispatch, useAppSelector } from "../store/hooks";
+import { ProductoCatalogo } from "../types/producto";
 import styles from "./Catalogo.module.css";
 import { TarjetaProducto } from "./TarjetaProducto";
 
 export interface CatalogoProps {
   cooperativaId: string;
   pagina?: number;
+  onAgregarAlCarrito?: (producto: ProductoCatalogo) => void;
 }
 
 /**
@@ -16,6 +18,7 @@ export interface CatalogoProps {
 export function Catalogo({
   cooperativaId,
   pagina = 1,
+  onAgregarAlCarrito,
 }: CatalogoProps): React.ReactElement {
   const dispatch = useAppDispatch();
   const { items, estado, error, total } = useAppSelector(
@@ -55,7 +58,11 @@ export function Catalogo({
       <h2>Productos ({total})</h2>
       <div className={styles.grilla}>
         {items.map((producto) => (
-          <TarjetaProducto key={producto.id} producto={producto} />
+          <TarjetaProducto
+            key={producto.id}
+            producto={producto}
+            onAgregar={onAgregarAlCarrito}
+          />
         ))}
       </div>
     </section>

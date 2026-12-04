@@ -41,3 +41,21 @@
   font-weight: 700;
 }
 
+.botonAgregar {
+  margin-top: auto;
+  padding: 0.6rem 0.9rem;
+  border: none;
+  border-radius: 8px;
+  background-color: #8c3b1e;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.botonAgregar:disabled {
+  background-color: #cfc7be;
+  color: #6b5e53;
+  cursor: not-allowed;
+}
+
