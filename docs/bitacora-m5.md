@@ -11,13 +11,13 @@
 
 ## PR y versión
 
-- PR: [Completar con el link del PR al subir el repo a GitHub]
+- PR: https://github.com/danirdev/feria-andina-alkemy/pull/1
 - Versión nueva y por qué (SemVer): 0.2.0. Es un cambio MINOR (0.1.0 -> 0.2.0) porque se agregaron funcionalidades nuevas compatibles (API de pedidos, catálogo full-stack, tests, OpenAPI y pipeline de CI) más un fix de seguridad, sin romper nada de la versión anterior y todavía en etapa previa al 1.0.0 del MVP completo.
 
 ## Pipeline
 
-- Corrida en rojo: [Completar al abrir el PR de prueba en GitHub] · test a romper a propósito: cambiar stock === 0 en TarjetaProducto.tsx o romper la validación 409 en pedidos.servicio.ts.
-- Corrida en verde: [Completar al arreglar el PR de prueba en GitHub]
+- Corrida en rojo: https://github.com/danirdev/feria-andina-alkemy/actions/runs/47408021599/job/145303677454?pr=1 · cambié a propósito `producto.stock === 0` por `producto.stock < 0` en `web/src/catalogo/TarjetaProducto.tsx` y falló el test de "Sin stock".
+- Corrida en verde: https://github.com/danirdev/feria-andina-alkemy/actions/runs/47408822766/job/145306531570?pr=1
 
 ## Automatizaciones
 
