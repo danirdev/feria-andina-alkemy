@@ -100,7 +100,7 @@ describe("API de pedidos (integración con Supertest)", () => {
     expect(repetidosSuperanStock.status).toBe(409);
   });
 
-  it("permite consultar un pedido existente (200) y devuelve 404 si no existe", async () => {
+  it("permite consultar un pedido existente de la cooperativa (200) y devuelve 404 si no existe", async () => {
     const creacion = await request(app)
       .post("/api/pedidos")
       .send({
@@ -110,11 +110,34 @@ describe("API de pedidos (integración con Supertest)", () => {
       });
     const pedidoCreado = creacion.body as Pedido;
 
-    const ok = await request(app).get(`/api/pedidos/${pedidoCreado.id}`);
+    const ok = await request(app)
+      .get(`/api/pedidos/${pedidoCreado.id}`)
+      .set("x-cooperativa-id", "coop-1");
     expect(ok.status).toBe(200);
 
-    const noExiste = await request(app).get("/api/pedidos/PED-999");
+    const noExiste = await request(app)
+      .get("/api/pedidos/PED-999")
+      .set("x-cooperativa-id", "coop-1");
     expect(noExiste.status).toBe(404);
+  });
+
+  it("bloquea consultar un pedido ajeno (404) o sin x-cooperativa-id (400)", async () => {
+    const creacion = await request(app)
+      .post("/api/pedidos")
+      .send({
+        cooperativaId: "coop-1",
+        compradorNombre: "Ana Ruiz",
+        items: [{ productoId: "prod-2", cantidad: 1 }],
+      });
+    const pedido = creacion.body as Pedido;
+
+    const sinHeader = await request(app).get(`/api/pedidos/${pedido.id}`);
+    expect(sinHeader.status).toBe(400);
+
+    const otraCooperativa = await request(app)
+      .get(`/api/pedidos/${pedido.id}`)
+      .set("x-cooperativa-id", "coop-2");
+    expect(otraCooperativa.status).toBe(404);
   });
 
   it("cambia estado en orden válido y bloquea saltos (400) u otra cooperativa (404)", async () => {

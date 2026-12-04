@@ -13,3 +13,4 @@ export function responderErrorHttp(res: Response, error: unknown): void {
 
   res.status(500).json({ error: "Error interno del servidor" });
 }
+

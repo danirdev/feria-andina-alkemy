@@ -118,9 +118,12 @@ export async function listarPedidosServicio(
   return listarPedidosRepositorio(cooperativaId);
 }
 
-export async function obtenerPedidoPorIdServicio(id: string): Promise<Pedido> {
+export async function obtenerPedidoPorIdServicio(
+  id: string,
+  cooperativaId: string
+): Promise<Pedido> {
   const pedido = await buscarPedidoPorIdRepositorio(id);
-  if (!pedido) {
+  if (!pedido || pedido.cooperativaId !== cooperativaId) {
     throw new ErrorHttp(404, "Pedido no encontrado");
   }
   return pedido;

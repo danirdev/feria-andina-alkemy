@@ -8,6 +8,7 @@ import {
 import {
   validarCambioEstado,
   validarCrearPedido,
+  validarHeaderCooperativa,
 } from "../validaciones/pedidos.validacion.js";
 import { responderErrorHttp } from "./errores.js";
 
@@ -47,7 +48,13 @@ export async function obtenerPedidoPorIdControlador(
   res: Response
 ): Promise<void> {
   try {
-    const pedido = await obtenerPedidoPorIdServicio(req.params.id);
+    const cooperativaId = validarHeaderCooperativa(
+      req.header("x-cooperativa-id")
+    );
+    const pedido = await obtenerPedidoPorIdServicio(
+      req.params.id,
+      cooperativaId
+    );
     res.status(200).json(pedido);
   } catch (error) {
     responderErrorHttp(res, error);

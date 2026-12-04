@@ -65,13 +65,18 @@ export function validarCrearPedido(body: unknown): CrearPedidoInput {
   };
 }
 
+export function validarHeaderCooperativa(cooperativaHeader: unknown): string {
+  if (typeof cooperativaHeader !== "string" || cooperativaHeader.trim() === "") {
+    throw new ErrorHttp(400, "El header x-cooperativa-id es obligatorio");
+  }
+  return cooperativaHeader.trim();
+}
+
 export function validarCambioEstado(
   body: unknown,
   cooperativaHeader: unknown
 ): { estado: EstadoPedido; cooperativaId: string } {
-  if (typeof cooperativaHeader !== "string" || cooperativaHeader.trim() === "") {
-    throw new ErrorHttp(400, "El header x-cooperativa-id es obligatorio");
-  }
+  const cooperativaId = validarHeaderCooperativa(cooperativaHeader);
 
   if (!esObjeto(body)) {
     throw new ErrorHttp(400, "El cuerpo debe indicar el nuevo estado");
@@ -84,7 +89,7 @@ export function validarCambioEstado(
 
   return {
     estado,
-    cooperativaId: cooperativaHeader.trim(),
+    cooperativaId,
   };
 }
 
