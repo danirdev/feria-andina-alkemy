@@ -1,11 +1,15 @@
 import pg from "pg";
 import {
+  ActualizarProductoInput,
   Cooperativa,
   EstadoPedido,
   ItemPedido,
   Pedido,
   Producto,
   ProductoCatalogo,
+  ResumenVentas,
+  VentaPorMes,
+  VentaPorProducto,
 } from "../types/dominio.js";
 
 const { Pool } = pg;
@@ -78,20 +82,106 @@ function crearProductosIniciales(): Producto[] {
   ];
 }
 
+function crearPedidosIniciales(): Pedido[] {
+  return [
+    {
+      id: "PED-2",
+      cooperativaId: "coop-1",
+      compradorNombre: "Laura Méndez",
+      estado: "recibido",
+      items: [
+        {
+          productoId: "prod-1",
+          cantidad: 1,
+          precioUnitario: 38500,
+          descuento: 0.1,
+        },
+        {
+          productoId: "prod-2",
+          cantidad: 2,
+          precioUnitario: 4200,
+          descuento: 0,
+        },
+      ],
+      total: 43050,
+      creadoEn: "2026-12-02T15:30:00.000Z",
+      actualizadoEn: "2026-12-02T15:30:00.000Z",
+    },
+    {
+      id: "PED-1",
+      cooperativaId: "coop-1",
+      compradorNombre: "Martín Sosa",
+      estado: "entregado",
+      items: [
+        {
+          productoId: "prod-2",
+          cantidad: 3,
+          precioUnitario: 4200,
+          descuento: 0,
+        },
+      ],
+      total: 12600,
+      creadoEn: "2026-11-18T11:15:00.000Z",
+      actualizadoEn: "2026-11-20T18:00:00.000Z",
+    },
+    {
+      id: "PED-3",
+      cooperativaId: "coop-2",
+      compradorNombre: "Clara Benítez",
+      estado: "preparado",
+      items: [
+        {
+          productoId: "prod-4",
+          cantidad: 2,
+          precioUnitario: 12400,
+          descuento: 0,
+        },
+      ],
+      total: 24800,
+      creadoEn: "2026-11-25T10:00:00.000Z",
+      actualizadoEn: "2026-11-26T09:00:00.000Z",
+    },
+  ];
+}
+
 let cooperativasMemoria: Cooperativa[] = crearCooperativasIniciales();
 let productosMemoria: Producto[] = crearProductosIniciales();
-let pedidosMemoria: Pedido[] = [];
-let secuenciaPedido = 1;
+let pedidosMemoria: Pedido[] = crearPedidosIniciales();
+let secuenciaPedido = 4;
+let secuenciaProducto = 5;
 
-export function reiniciarDatosMemoria(): void {
+export function reiniciarDatosMemoria(opciones?: {
+  conPedidosIniciales?: boolean;
+}): void {
   cooperativasMemoria = crearCooperativasIniciales();
   productosMemoria = crearProductosIniciales();
-  pedidosMemoria = [];
-  secuenciaPedido = 1;
+  if (opciones?.conPedidosIniciales) {
+    pedidosMemoria = crearPedidosIniciales();
+    secuenciaPedido = 4;
+  } else {
+    pedidosMemoria = [];
+    secuenciaPedido = 1;
+  }
+  secuenciaProducto = 5;
+}
+
+function redondearDosDecimales(valor: number): number {
+  return Math.round((valor + Number.EPSILON) * 100) / 100;
 }
 
 function usarPostgres(): boolean {
   return Boolean(process.env.DATABASE_URL);
+}
+
+export async function listarCooperativasRepositorio(): Promise<Cooperativa[]> {
+  if (!usarPostgres()) {
+    return cooperativasMemoria.map((c) => ({ ...c }));
+  }
+
+  const resultado = await pool.query<Cooperativa>(
+    "SELECT id, nombre, region, descripcion FROM cooperativas ORDER BY nombre ASC"
+  );
+  return resultado.rows;
 }
 
 export async function buscarCooperativaPorId(
@@ -419,5 +509,254 @@ export async function actualizarEstadoPedidoRepositorio(
     [nuevoEstado, ahora, id]
   );
   return buscarPedidoPorIdRepositorio(id);
+}
+
+export async function buscarProductoPorIdRepositorio(
+  id: string
+): Promise<Producto | null> {
+  if (!usarPostgres()) {
+    const producto = productosMemoria.find((p) => p.id === id);
+    return producto ? { ...producto } : null;
+  }
+
+  const resultado = await pool.query<Producto>(
+    `SELECT id,
+            cooperativa_id AS "cooperativaId",
+            nombre,
+            categoria,
+            precio::float8 AS precio,
+            descuento::float8 AS descuento,
+            stock,
+            unidad
+     FROM productos
+     WHERE id = $1`,
+    [id]
+  );
+  return resultado.rows[0] ?? null;
+}
+
+export async function crearProductoRepositorio(
+  cooperativaId: string,
+  datos: {
+    nombre: string;
+    categoria: string;
+    precio: number;
+    descuento: number;
+    stock: number;
+    unidad: string;
+  }
+): Promise<Producto> {
+  if (!usarPostgres()) {
+    const nuevo: Producto = {
+      id: `prod-${secuenciaProducto++}`,
+      cooperativaId,
+      ...datos,
+    };
+    productosMemoria.push(nuevo);
+    return { ...nuevo };
+  }
+
+  const id = `prod-${Date.now()}`;
+  const resultado = await pool.query<Producto>(
+    `INSERT INTO productos (id, cooperativa_id, nombre, categoria, precio, descuento, stock, unidad)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+     RETURNING id,
+               cooperativa_id AS "cooperativaId",
+               nombre,
+               categoria,
+               precio::float8 AS precio,
+               descuento::float8 AS descuento,
+               stock,
+               unidad`,
+    [
+      id,
+      cooperativaId,
+      datos.nombre,
+      datos.categoria,
+      datos.precio,
+      datos.descuento,
+      datos.stock,
+      datos.unidad,
+    ]
+  );
+  return resultado.rows[0];
+}
+
+export async function actualizarProductoRepositorio(
+  id: string,
+  cambios: ActualizarProductoInput
+): Promise<Producto | null> {
+  if (!usarPostgres()) {
+    const producto = productosMemoria.find((p) => p.id === id);
+    if (!producto) {
+      return null;
+    }
+
+    if (cambios.nombre !== undefined) producto.nombre = cambios.nombre;
+    if (cambios.categoria !== undefined) producto.categoria = cambios.categoria;
+    if (cambios.precio !== undefined) producto.precio = cambios.precio;
+    if (cambios.descuento !== undefined) producto.descuento = cambios.descuento;
+    if (cambios.stock !== undefined) producto.stock = cambios.stock;
+    if (cambios.unidad !== undefined) producto.unidad = cambios.unidad;
+
+    return { ...producto };
+  }
+
+  const actual = await buscarProductoPorIdRepositorio(id);
+  if (!actual) {
+    return null;
+  }
+
+  const resultado = await pool.query<Producto>(
+    `UPDATE productos
+     SET nombre = $1,
+         categoria = $2,
+         precio = $3,
+         descuento = $4,
+         stock = $5,
+         unidad = $6
+     WHERE id = $7
+     RETURNING id,
+               cooperativa_id AS "cooperativaId",
+               nombre,
+               categoria,
+               precio::float8 AS precio,
+               descuento::float8 AS descuento,
+               stock,
+               unidad`,
+    [
+      cambios.nombre ?? actual.nombre,
+      cambios.categoria ?? actual.categoria,
+      cambios.precio ?? actual.precio,
+      cambios.descuento ?? actual.descuento,
+      cambios.stock ?? actual.stock,
+      cambios.unidad ?? actual.unidad,
+      id,
+    ]
+  );
+  return resultado.rows[0] ?? null;
+}
+
+export async function eliminarProductoRepositorio(id: string): Promise<boolean> {
+  if (!usarPostgres()) {
+    const indice = productosMemoria.findIndex((p) => p.id === id);
+    if (indice === -1) {
+      return false;
+    }
+    productosMemoria.splice(indice, 1);
+    return true;
+  }
+
+  const resultado = await pool.query("DELETE FROM productos WHERE id = $1", [id]);
+  return (resultado.rowCount ?? 0) > 0;
+}
+
+/**
+ * Calcula las ventas agrupadas por producto y por mes (YYYY-MM) para una cooperativa.
+ */
+export async function obtenerResumenVentasRepositorio(
+  cooperativaId: string
+): Promise<ResumenVentas> {
+  if (!usarPostgres()) {
+    const pedidosCoop = pedidosMemoria.filter(
+      (p) => p.cooperativaId === cooperativaId
+    );
+    const nombresProductos = new Map(
+      productosMemoria.map((p) => [p.id, p.nombre])
+    );
+
+    const mapaProductos = new Map<string, VentaPorProducto>();
+    const mapaMeses = new Map<string, VentaPorMes>();
+    let totalRecaudado = 0;
+
+    for (const pedido of pedidosCoop) {
+      totalRecaudado += pedido.total;
+
+      const mes = pedido.creadoEn.slice(0, 7);
+      const acumuladoMes = mapaMeses.get(mes) ?? {
+        mes,
+        cantidadPedidos: 0,
+        totalVendido: 0,
+      };
+      acumuladoMes.cantidadPedidos += 1;
+      acumuladoMes.totalVendido = redondearDosDecimales(
+        acumuladoMes.totalVendido + pedido.total
+      );
+      mapaMeses.set(mes, acumuladoMes);
+
+      for (const item of pedido.items) {
+        const subtotal = redondearDosDecimales(
+          item.precioUnitario * item.cantidad * (1 - item.descuento)
+        );
+        const acumuladoProd = mapaProductos.get(item.productoId) ?? {
+          productoId: item.productoId,
+          nombre: nombresProductos.get(item.productoId) ?? item.productoId,
+          unidadesVendidas: 0,
+          totalVendido: 0,
+        };
+        acumuladoProd.unidadesVendidas += item.cantidad;
+        acumuladoProd.totalVendido = redondearDosDecimales(
+          acumuladoProd.totalVendido + subtotal
+        );
+        mapaProductos.set(item.productoId, acumuladoProd);
+      }
+    }
+
+    return {
+      cooperativaId,
+      totalRecaudado: redondearDosDecimales(totalRecaudado),
+      cantidadPedidos: pedidosCoop.length,
+      porProducto: Array.from(mapaProductos.values()).sort(
+        (a, b) => b.totalVendido - a.totalVendido
+      ),
+      porMes: Array.from(mapaMeses.values()).sort((a, b) =>
+        a.mes.localeCompare(b.mes)
+      ),
+    };
+  }
+
+  const resTotales = await pool.query<{
+    totalRecaudado: number;
+    cantidadPedidos: number;
+  }>(
+    `SELECT COALESCE(SUM(total), 0)::float8 AS "totalRecaudado",
+            COUNT(*)::int AS "cantidadPedidos"
+     FROM pedidos
+     WHERE cooperativa_id = $1`,
+    [cooperativaId]
+  );
+
+  const resProductos = await pool.query<VentaPorProducto>(
+    `SELECT pi.producto_id AS "productoId",
+            COALESCE(pr.nombre, pi.producto_id) AS nombre,
+            SUM(pi.cantidad)::int AS "unidadesVendidas",
+            ROUND(SUM(pi.precio_unitario * pi.cantidad * (1 - pi.descuento)), 2)::float8 AS "totalVendido"
+     FROM pedido_items pi
+     INNER JOIN pedidos p ON p.id = pi.pedido_id
+     LEFT JOIN productos pr ON pr.id = pi.producto_id
+     WHERE p.cooperativa_id = $1
+     GROUP BY pi.producto_id, pr.nombre
+     ORDER BY "totalVendido" DESC`,
+    [cooperativaId]
+  );
+
+  const resMeses = await pool.query<VentaPorMes>(
+    `SELECT TO_CHAR(creado_en AT TIME ZONE 'UTC', 'YYYY-MM') AS mes,
+            COUNT(*)::int AS "cantidadPedidos",
+            ROUND(SUM(total), 2)::float8 AS "totalVendido"
+     FROM pedidos
+     WHERE cooperativa_id = $1
+     GROUP BY mes
+     ORDER BY mes ASC`,
+    [cooperativaId]
+  );
+
+  return {
+    cooperativaId,
+    totalRecaudado: resTotales.rows[0]?.totalRecaudado ?? 0,
+    cantidadPedidos: resTotales.rows[0]?.cantidadPedidos ?? 0,
+    porProducto: resProductos.rows,
+    porMes: resMeses.rows,
+  };
 }
 

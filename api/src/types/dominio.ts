@@ -34,6 +34,45 @@ export interface RespuestaCatalogo {
   total: number;
 }
 
+export interface CrearProductoInput {
+  nombre: string;
+  categoria: string;
+  precio: number;
+  descuento: number;
+  stock: number;
+  unidad: string;
+}
+
+export interface ActualizarProductoInput {
+  nombre?: string;
+  categoria?: string;
+  precio?: number;
+  descuento?: number;
+  stock?: number;
+  unidad?: string;
+}
+
+export interface VentaPorProducto {
+  productoId: string;
+  nombre: string;
+  unidadesVendidas: number;
+  totalVendido: number;
+}
+
+export interface VentaPorMes {
+  mes: string;
+  cantidadPedidos: number;
+  totalVendido: number;
+}
+
+export interface ResumenVentas {
+  cooperativaId: string;
+  totalRecaudado: number;
+  cantidadPedidos: number;
+  porProducto: VentaPorProducto[];
+  porMes: VentaPorMes[];
+}
+
 export interface ItemPedidoEntrada {
   productoId: string;
   cantidad: number;
