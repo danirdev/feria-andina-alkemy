@@ -5,6 +5,7 @@ import {
   ItemPedido,
   Pedido,
   Producto,
+  ProductoCatalogo,
 } from "../types/dominio.js";
 
 const { Pool } = pg;
@@ -132,6 +133,61 @@ export async function buscarProductosPorIds(ids: string[]): Promise<Producto[]> 
     [ids]
   );
   return resultado.rows;
+}
+
+/**
+ * Consulta los productos de una cooperativa con paginación usando SQL parametrizado.
+ * Trae únicamente las columnas que necesita el catálogo del frontend.
+ */
+export async function listarProductosPorCooperativaRepositorio(
+  cooperativaId: string,
+  pagina: number,
+  limite: number
+): Promise<{ items: ProductoCatalogo[]; total: number }> {
+  const offset = (pagina - 1) * limite;
+
+  if (!usarPostgres()) {
+    const filtrados = productosMemoria
+      .filter((p) => p.cooperativaId === cooperativaId)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+
+    const paginados: ProductoCatalogo[] = filtrados
+      .slice(offset, offset + limite)
+      .map((p) => ({
+        id: p.id,
+        nombre: p.nombre,
+        precio: p.precio,
+        stock: p.stock,
+        unidad: p.unidad,
+        cooperativaId: p.cooperativaId,
+      }));
+
+    return { items: paginados, total: filtrados.length };
+  }
+
+  const resultadoItems = await pool.query<ProductoCatalogo>(
+    `SELECT id,
+            nombre,
+            precio::float8 AS precio,
+            stock,
+            unidad,
+            cooperativa_id AS "cooperativaId"
+     FROM productos
+     WHERE cooperativa_id = $1
+     ORDER BY nombre ASC
+     LIMIT $2 OFFSET $3`,
+    [cooperativaId, limite, offset]
+  );
+
+  const resultadoTotal = await pool.query<{ total: number }>(
+    "SELECT COUNT(*)::int AS total FROM productos WHERE cooperativa_id = $1",
+    [cooperativaId]
+  );
+
+  return {
+    items: resultadoItems.rows,
+    total: resultadoTotal.rows[0]?.total ?? 0,
+  };
 }
 
 export async function guardarPedidoConDescuentoDeStock(datos: {
