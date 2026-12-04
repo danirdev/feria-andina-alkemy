@@ -10,7 +10,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 - MVP completo de Feria Andina funcionando de punta a punta con datos de prueba precargados.
 - Endpoints `GET /api/cooperativas`, `POST /api/productos`, `PATCH /api/productos/:id`, `DELETE /api/productos/:id` y `GET /api/ventas/resumen` (por producto y por mes) con aislamiento por cooperativa y tests con Supertest.
 - Interfaz completa y usable desde celular con Modo Comprador (catálogo, carrito interactivo y confirmación real de pedidos) y Modo Cooperativa (ABM de productos, cambio de estado de pedidos y panel de ventas).
-- Documentación final del proyecto integrador: `docs/plan.md`, `docs/bitacora.md`, `docs/impacto.md`, `docs/cheatsheet.md` y `docs/guion-demo-clase5.md`.
+- Documentación final del proyecto integrador: `docs/plan.md`, `docs/bitacora.md`, `docs/impacto.md` y `docs/cheatsheet.md`.
 
 ### Changed
 - Actualización de `docs/openapi.yaml` a la versión `1.0.0` con todos los endpoints del MVP y actualización de `README.md` incluyendo próximos pasos fuera del alcance.
